@@ -8,3 +8,7 @@ This is a repo containing some basic firmware and drivers for my stm32 projects.
 - [ISM330 IMU](https://www.mouser.com/en/ProductDetail/STMicroelectronics/STEVAL-MKI207V1?qs=rkhjVJ6/3ELcl7BphSIWKQ%3D%3D&countryCode=US&currencyCode=USD)
 - [SparkFun NEO-F10N L1/L5 GNSS](https://www.sparkfun.com/sparkfun-gnss-l1-l5-breakout-neo-f10n-sma.html)
 - [VL53L9CX](https://www.digikey.com/en/products/detail/stmicroelectronics/STEVAL-VL53L9/29294599) 
+
+<div align="center">
+  <img src="https://raw.githubusercontent.com/ryan-donald/stm32_projects/main/img/VL53L9.png" width="100%" alt="ToF sensor view">
+</div>
