@@ -16,3 +16,7 @@ This is a repo containing some basic firmware and drivers for my stm32 projects.
 <div align="center">
   <img src="https://raw.githubusercontent.com/ryan-donald/stm32_projects/main/img/VL53L9-3D.png" width="100%" alt="ToF sensor view">
 </div>
+
+<div align="center">
+  <img src="https://raw.githubusercontent.com/ryan-donald/stm32_projects/main/img/stm_tof_imu_setup.jpeg" width="100%" alt="breadboard setup">
+</div>

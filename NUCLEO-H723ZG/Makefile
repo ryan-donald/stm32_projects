@@ -54,7 +54,7 @@ $(BUILD)/$(TARGET).bin: $(BUILD)/$(TARGET).elf
 	$(OBJCOPY) -O binary $< $@
 
 flash: $(BUILD)/$(TARGET).elf
-	openocd -f interface/stlink.cfg -f target/stm32h7x.cfg \
+	openocd -f interface/stlink.cfg -c "transport select swd" -f target/stm32h7x.cfg \
 	        -c "program $< verify reset exit"
 
 clean:

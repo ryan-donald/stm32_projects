@@ -59,7 +59,7 @@ $(BUILD)/$(TARGET).bin: $(BUILD)/$(TARGET).elf
 flash: $(BUILD)/$(TARGET).elf
 	$(OPENOCD) -f interface/stlink.cfg -c "transport select swd" -f target/stm32n6x.cfg \
 	        -c "init; reset halt; load_image $<; verify_image $<" \
-	        -c "resume [expr {$$($(READELF) -h $< | awk '/Entry point/ {print $$4}') & ~1}]; exit"
+	        -c "resume [expr {$$($(READELF) -h $< | awk '/Entry point/ {print $$4}') & ~1}]; shutdown"
 
 $(BUILD)/$(TARGET)_trusted.bin: $(BUILD)/$(TARGET).bin
 	$(CUBEPROG)/STM32_SigningTool_CLI -bin $< -nk -t fsbl -hv 2.3 -o $@ --align -s
