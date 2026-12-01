@@ -12,6 +12,7 @@ typedef struct
 
     GPIO_TypeDef *cs_port;
     uint32_t cs_pin;                    // chip select pin number
+    uint32_t io_swap;                   // swap MISO and MOSI pins via CFG2.IOSWP
 } spi_config_t;
 
 // runtime state of one bus

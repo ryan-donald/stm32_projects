@@ -2,13 +2,13 @@
 #include "bsp_spi.h"
 #include "bsp_ism330.h"
 
-#define EXTI_PORT_D 3                  // EXTICR port index, PA = 0
+#define EXTI_PORT_H 7                  // EXTICR port index, PA = 0
 
 static uint8_t imu_sample[ISM330_SAMPLE_SIZE];            // latest raw temp, gyro, accel registers, written by the interrupt
 
 static const ism330_config_t imu_config = {
     .spi = &spi5,
-    .irq = EXTI7_IRQn,                 // INT1 on PD7, Arduino D9
+    .irq = EXTI9_IRQn,                 // INT1 on PH9, Arduino D15
     .sample = imu_sample,
 };
 
@@ -19,24 +19,27 @@ ism330_t imu = {
 
 void imu_init(void)
 {
-    // enable clock for GPIOD
-    RCC->AHB4ENR |= RCC_AHB4ENR_GPIODEN;
+    // enable clocks for GPIOH and PWR
+    RCC->AHB4ENR |= RCC_AHB4ENR_GPIOHEN | RCC_AHB4ENR_PWREN;
     (void)RCC->AHB4ENR;
 
-    // PD7 (INT1) as input
-    GPIOD->MODER &= ~GPIO_MODER_MODE7;
+    // enable the VDDIO4 supply for PH9 (Arduino D15)
+    PWR->SVMCR1 |= PWR_SVMCR1_VDDIO4SV;
 
-    // EXTI7 from port D, interrupt on rising edge
-    EXTI->EXTICR[1] = (EXTI->EXTICR[1] & ~EXTI_EXTICR2_EXTI7) | (EXTI_PORT_D << EXTI_EXTICR2_EXTI7_Pos);
-    EXTI->RTSR1 |= EXTI_RTSR1_RT7;
-    EXTI->IMR1 |= EXTI_IMR1_IM7;
+    // PH9 (INT1) as input
+    GPIOH->MODER &= ~GPIO_MODER_MODE9;
+
+    // EXTI9 from port H, interrupt on rising edge
+    EXTI->EXTICR[2] = (EXTI->EXTICR[2] & ~EXTI_EXTICR3_EXTI9) | (EXTI_PORT_H << EXTI_EXTICR3_EXTI9_Pos);
+    EXTI->RTSR1 |= EXTI_RTSR1_RT9;
+    EXTI->IMR1 |= EXTI_IMR1_IM9;
 
     ism330_init(&imu);
     ism330_irq_init(&imu);
 }
 
-void EXTI7_IRQHandler(void)
+void EXTI9_IRQHandler(void)
 {
-    EXTI->RPR1 = EXTI_RPR1_RPIF7;
+    EXTI->RPR1 = EXTI_RPR1_RPIF9;
     ism330_irq(&imu);
 }

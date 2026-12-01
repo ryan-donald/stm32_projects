@@ -23,7 +23,8 @@ void spi_init(spi_t *spi, uint32_t sck_hz)
     // 8-bit frames, 1-frame FIFO threshold, SCK = kernel clock / 2^(mbr + 1)
     registers->CFG1 = (7 << SPI_CFG1_DSIZE_Pos) | (mbr << SPI_CFG1_MBR_Pos);
     // master, mode 3 (CPOL=1, CPHA=1), software CS management
-    registers->CFG2 = SPI_CFG2_MASTER | SPI_CFG2_CPOL | SPI_CFG2_CPHA | SPI_CFG2_SSM;
+    registers->CFG2 = SPI_CFG2_MASTER | SPI_CFG2_CPOL | SPI_CFG2_CPHA | SPI_CFG2_SSM
+                    | (spi->config->io_swap ? SPI_CFG2_IOSWP : 0);
     // endless transfer: the master clocks out whatever is written to TXDR
     registers->CR2 = 0;
 
