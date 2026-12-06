@@ -1,5 +1,7 @@
 This is a repo containing some basic firmware and drivers for my stm32 projects.
 
+I have ordered a custom shield pcb that connects to the header pins on the NUCLEO-N657X0-Q and supports the IMU and ToF sensor. I needed a way to rigidly connect the IMU and ToF sensors together for a few perception projects, and this was much cheaper as I already had the Nucleo board and breakout boards.
+
 # Development Boards
 - [NUCLEO-H723ZG](https://www.st.com/en/evaluation-tools/nucleo-h723zg.html)
 - [NUCLEO-N657X0-Q](https://www.st.com/en/evaluation-tools/nucleo-n657x0-q.html)
