@@ -3,12 +3,15 @@
 #include "bsp_spi.h"
 #include "bsp_ism330.h"
 #include "bsp_gnss.h"
+#include "bsp_can.h"
 
 #define BAUD_RATE   115200         // baud rate for UART
 #define SPI_SCK_HZ  2000000        // SPI clock for the ISM330 [Hz]
 #define LINE_MAX    64             // line limit [char]
 #define WHO_AM_I    0x0F           // ISM330DHCX ID register, reads 0x6B
 #define PRINT_MS    100            // sensor print period [ms]
+#define CAN_BAUD    500000         // HS-CAN baud rate [bps]
+#define CAN_SPD_ID  0x201          // vehicle speed broadcast ID
 #define ACCEL_UG    61             // accel sensitivity at +-2 g [ug/LSB]
 #define GYRO_UDPS   8750           // gyro sensitivity at +-250 dps [udps/LSB]
 #define TEMP_LSB    256            // temperature sensitivity [LSB/degC]
@@ -53,6 +56,8 @@ int main(void)
 
     imu_init();
     gnss_init();
+    can1_init(CAN_BAUD);
+    fdcan_set_filter(&can1, CAN_SPD_ID, CAN_SPD_ID);
 
     uint32_t last_toggle = ticks_ms;
 
@@ -117,6 +122,24 @@ int main(void)
             uart_puts(&uart3, " mdps  t=");
             uart_put_int(&uart3, TEMP_ZERO * 1000 + (int32_t)temp * 1000 / TEMP_LSB);
             uart_puts(&uart3, " mdegC\r\n");
+
+            fdcan_frame_t can_frame;
+            uint32_t can_frames = fdcan_read_irq(&can1, &can_frame);
+            if (can_frames > 0 && can_frame.dlc == 8)
+            {
+                uint16_t speed_x100 = ((uint16_t)can_frame.data[4] << 8) | can_frame.data[5];
+                uart_puts(&uart3, "can n=");
+                uart_put_int(&uart3, can_frames);
+                uart_puts(&uart3, "  speed=");
+                uart_put_int(&uart3, speed_x100 / 100);
+                uart_putc(&uart3, '.');
+                if ((speed_x100 % 100) < 10)
+                {
+                    uart_putc(&uart3, '0');
+                }
+                uart_put_int(&uart3, speed_x100 % 100);
+                uart_puts(&uart3, " km/h\r\n");
+            }
             last_print += PRINT_MS;
         }
 
