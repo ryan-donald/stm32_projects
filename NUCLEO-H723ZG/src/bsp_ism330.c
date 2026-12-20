@@ -22,14 +22,15 @@ void imu_init(void)
     RCC->APB4ENR |= RCC_APB4ENR_SYSCFGEN;
     (void)RCC->APB4ENR;
 
-    // PD15 (INT1) as input
+    // PD15 (INT1) as input with pull-down so it never floats when IMU is disconnected
     GPIOD->MODER &= ~GPIO_MODER_MODE15;
+    GPIOD->PUPDR = (GPIOD->PUPDR & ~GPIO_PUPDR_PUPD15) | GPIO_PUPDR_PUPD15_1;
 
     // EXTI15 from port D, interrupt on rising edge
     SYSCFG->EXTICR[3] = (SYSCFG->EXTICR[3] & ~SYSCFG_EXTICR4_EXTI15) | SYSCFG_EXTICR4_EXTI15_PD;
     EXTI->RTSR1 |= EXTI_RTSR1_TR15;
     EXTI_D1->IMR1 |= EXTI_IMR1_IM15;
-    
+
     ism330_init(&imu);
     ism330_irq_init(&imu);
 }

@@ -73,6 +73,11 @@ void ism330_read(ism330_t *imu, int16_t *temp, int16_t *gyro, int16_t *accel)
 // interrupt based data collection
 void ism330_irq_init(ism330_t *imu)
 {
+    if (spi_read_reg(imu->config->spi, WHO_AM_I) != 0x6B)
+    {
+        return;
+    }
+
     // pulse data-ready signal
     spi_write_reg(imu->config->spi, COUNTER_BDR_REG1, 0x80);
 
