@@ -75,6 +75,57 @@ static void parse_fix_data(nmea_t *gnss, char **f)
     gnss->fix_count++;
 }
 
+// parses Doppler ground speed [km/h] and course from a VTG sentence
+static void parse_vtg_data(nmea_t *gnss, char **f, uint32_t count)
+{
+    // $xxVTG,cogt,T,cogm,M,sogn,N,sogk,K[,posMode]
+    bool mode_ok = (count < 10 || f[9][0] != 'N');
+    if (mode_ok && f[8][0] == 'K' && f[7][0] != '\0')
+    {
+        gnss->fix.speed_x100 = (uint32_t)str_to_scaled_int(f[7], 2);
+        gnss->fix.speed_valid = true;
+    }
+    else
+    {
+        gnss->fix.speed_x100 = 0U;
+        gnss->fix.speed_valid = false;
+    }
+
+    if (mode_ok && f[1][0] != '\0')
+    {
+        gnss->fix.cog_x100 = (uint32_t)str_to_scaled_int(f[1], 2);
+    }
+}
+
+// parses ground speed [knots -> km/h] and course from an RMC sentence (fallback if VTG absent)
+static void parse_rmc_data(nmea_t *gnss, char **f)
+{
+    // $xxRMC,time,status,lat,NS,lon,EW,spd_knots,cog,...
+    if (f[2][0] == 'A' && f[7][0] != '\0')
+    {
+        uint32_t knots_x1000 = (uint32_t)str_to_scaled_int(f[7], 3);
+        gnss->fix.speed_x100 = (knots_x1000 * 1852U + 5000U) / 10000U;
+        gnss->fix.speed_valid = true;
+
+        if (f[8][0] != '\0')
+        {
+            gnss->fix.cog_x100 = (uint32_t)str_to_scaled_int(f[8], 2);
+        }
+    }
+    else
+    {
+        gnss->fix.speed_x100 = 0U;
+        gnss->fix.speed_valid = false;
+    }
+}
+
+// checks if a 5-char NMEA talker+sentence header matches a 3-char sentence type
+static bool match_sentence(const char *hdr, char a, char b, char c)
+{
+    return hdr[0] != '\0' && hdr[1] != '\0'
+        && hdr[2] == a && hdr[3] == b && hdr[4] == c && hdr[5] == '\0';
+}
+
 // checks, splits and parses one data frame
 static bool parse_line(nmea_t *gnss)
 {
@@ -115,8 +166,18 @@ static bool parse_line(nmea_t *gnss)
         }
     }
 
-    // match any system (GP, GN, ...) followed by GGA
-    if (count >= 10 && f[0][2] == 'G' && f[0][3] == 'G' && f[0][4] == 'A' && f[0][5] == '\0')
+    // match any talker (GP, GN, ...) for VTG, RMC, and GGA
+    if (count >= 9 && match_sentence(f[0], 'V', 'T', 'G'))
+    {
+        parse_vtg_data(gnss, f, count);
+        return false;
+    }
+    if (count >= 9 && match_sentence(f[0], 'R', 'M', 'C'))
+    {
+        parse_rmc_data(gnss, f);
+        return false;
+    }
+    if (count >= 10 && match_sentence(f[0], 'G', 'G', 'A'))
     {
         parse_fix_data(gnss, f);
         return true;
