@@ -5,8 +5,8 @@
 #include <stdint.h>
 #include "bsp.h"
 
-#define RX_BUF_SIZE 64                  // UART receive buffer, must be a power of 2
-#define TX_BUF_SIZE 256                 // UART transmit buffer, must be a power of 2
+#define RX_BUF_SIZE 256                 // UART receive buffer, must be a power of 2
+#define TX_BUF_SIZE 512                 // UART transmit buffer, must be a power of 2
 
 // fixed per port
 typedef struct
