@@ -1,9 +1,11 @@
 import sys
 import serial
+from datetime import datetime
 
 port = "/dev/cu.usbmodem1103"
 baud = 115200
-out_file = "serial_log.txt"
+timestamp = datetime.now().strftime("%Y%m%d%H%M%S")
+out_file = "serial_log" + timestamp + ".txt"
 
 try:
     with serial.Serial(port, baud, timeout=1) as ser, open(out_file, "w") as f:
