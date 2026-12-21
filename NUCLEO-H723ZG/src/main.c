@@ -73,6 +73,12 @@ int main(void)
     can1_init(CAN_BAUD);
     fdcan_set_filter(&can1, CAN_SPD_ID, CAN_SPD_ID);
 
+    NVIC_SetPriority(SysTick_IRQn, 0);      // SysTick
+    NVIC_SetPriority(USART1_IRQn, 1);       // GNSS board
+    NVIC_SetPriority(FDCAN1_IT0_IRQn, 2);   // CAN BUS
+    NVIC_SetPriority(EXTI15_10_IRQn, 3);    // IMU
+    NVIC_SetPriority(USART3_IRQn, 4);       // UART OUT
+
     uint32_t last_toggle = ticks_ms;
 
     // char line[LINE_MAX + 1];
