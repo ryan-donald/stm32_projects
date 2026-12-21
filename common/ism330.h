@@ -25,6 +25,9 @@ typedef struct
 {
     const ism330_config_t *config;
 
+    int32_t temp_sum;
+    int32_t gyro_sum[3];
+    int32_t accel_sum[3];
     uint32_t sample_count;
 } ism330_t;
 

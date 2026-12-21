@@ -88,35 +88,53 @@ void ism330_irq_init(ism330_t *imu)
     NVIC_EnableIRQ(imu->config->irq);
 }
 
-// burst reads 14 bytes on every INT1 data-ready pulse
+// burst reads 14 bytes on every INT1 data-ready pulse and accumulates for averaging
 void ism330_irq(ism330_t *imu)
 {
-    spi_read_regs(imu->config->spi, OUT_TEMP_L, imu->config->sample, 14);
+    uint8_t *raw = imu->config->sample;
+    spi_read_regs(imu->config->spi, OUT_TEMP_L, raw, ISM330_SAMPLE_SIZE);
+
+    imu->temp_sum += (int16_t)(raw[0] | (raw[1] << 8));
+    for (uint32_t i = 0; i < 3; i++)
+    {
+        imu->gyro_sum[i] += (int16_t)(raw[2 * i + 2] | (raw[2 * i + 3] << 8));
+        imu->accel_sum[i] += (int16_t)(raw[2 * i + 8] | (raw[2 * i + 9] << 8));
+    }
     imu->sample_count++;
 }
 
-// copies the latest sample into buffers, and returns the number of samples since last call
+// outputs the averaged sample since last call, and returns how many samples were averaged
 uint32_t ism330_read_irq(ism330_t *imu, int16_t *temp, int16_t *gyro, int16_t *accel)
 {
-    uint8_t raw[14];
+    int32_t t_sum;
+    int32_t g_sum[3];
+    int32_t a_sum[3];
 
-    // interrupts off so the copy can't be split between two samples
+    // interrupts off so the sums and count are from the same window
     __disable_irq();
-    for (uint32_t i = 0; i < 14; i++)
+    t_sum = imu->temp_sum;
+    imu->temp_sum = 0;
+    for (uint32_t i = 0; i < 3; i++)
     {
-        raw[i] = imu->config->sample[i];
+        g_sum[i] = imu->gyro_sum[i];
+        a_sum[i] = imu->accel_sum[i];
+        imu->gyro_sum[i] = 0;
+        imu->accel_sum[i] = 0;
     }
     uint32_t count = imu->sample_count;
     imu->sample_count = 0;
     __enable_irq();
 
-    // each value is a little-endian 16-bit value
-    // order: temp bytes 0-1, gyro 2-7, accel 8-13
-    *temp = (int16_t)(raw[0] | (raw[1] << 8));
+    if (count == 0)
+    {
+        return 0;
+    }
+
+    *temp = (int16_t)(t_sum / (int32_t)count);
     for (uint32_t i = 0; i < 3; i++)
     {
-        gyro[i] = (int16_t)(raw[2 * i + 2] | (raw[2 * i + 3] << 8));
-        accel[i] = (int16_t)(raw[2 * i + 8] | (raw[2 * i + 9] << 8));
+        gyro[i] = (int16_t)(g_sum[i] / (int32_t)count);
+        accel[i] = (int16_t)(a_sum[i] / (int32_t)count);
     }
     return count;
 }
