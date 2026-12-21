@@ -12,10 +12,6 @@
 #define PRINT_MS    50             // sensor print period [ms]
 #define CAN_BAUD    500000         // HS-CAN baud rate [bps]
 #define CAN_SPD_ID  0x201          // vehicle speed broadcast ID
-#define ACCEL_UG    61             // accel sensitivity at +-2 g [ug/LSB]
-#define GYRO_UDPS   8750           // gyro sensitivity at +-250 dps [udps/LSB]
-#define TEMP_LSB    256            // temperature sensitivity [LSB/degC]
-#define TEMP_ZERO   25             // temperature at 0 LSB [degC]
 
 static volatile uint32_t ticks_ms;
 
@@ -130,19 +126,19 @@ int main(void)
                 uart_puts(&uart3, "  n=");
                 uart_put_int(&uart3, (int32_t)samples);
                 uart_puts(&uart3, "  ax=");
-                uart_put_int(&uart3, (int32_t)accel[0] * ACCEL_UG / 1000);
+                uart_put_int(&uart3, (int32_t)accel[0] * ISM330_ACCEL_UG / 1000);
                 uart_puts(&uart3, "  ay=");
-                uart_put_int(&uart3, (int32_t)accel[1] * ACCEL_UG / 1000);
+                uart_put_int(&uart3, (int32_t)accel[1] * ISM330_ACCEL_UG / 1000);
                 uart_puts(&uart3, "  az=");
-                uart_put_int(&uart3, (int32_t)accel[2] * ACCEL_UG / 1000);
+                uart_put_int(&uart3, (int32_t)accel[2] * ISM330_ACCEL_UG / 1000);
                 uart_puts(&uart3, " mg  gx=");
-                uart_put_int(&uart3, (int32_t)gyro[0] * GYRO_UDPS / 1000);
+                uart_put_int(&uart3, (int32_t)gyro[0] * ISM330_GYRO_UDPS / 1000);
                 uart_puts(&uart3, "  gy=");
-                uart_put_int(&uart3, (int32_t)gyro[1] * GYRO_UDPS / 1000);
+                uart_put_int(&uart3, (int32_t)gyro[1] * ISM330_GYRO_UDPS / 1000);
                 uart_puts(&uart3, "  gz=");
-                uart_put_int(&uart3, (int32_t)gyro[2] * GYRO_UDPS / 1000);
+                uart_put_int(&uart3, (int32_t)gyro[2] * ISM330_GYRO_UDPS / 1000);
                 uart_puts(&uart3, " mdps  t=");
-                uart_put_int(&uart3, TEMP_ZERO * 1000 + (int32_t)temp * 1000 / TEMP_LSB);
+                uart_put_int(&uart3, ISM330_TEMP_ZERO * 1000 + (int32_t)temp * 1000 / ISM330_TEMP_LSB);
                 uart_puts(&uart3, " mdegC\r\n");
             }
 

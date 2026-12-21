@@ -6,6 +6,10 @@
 #include "spi.h"
 
 #define ISM330_SAMPLE_SIZE 14           // raw temp, gyro, accel registers [bytes]
+#define ISM330_ACCEL_UG    244          // accel sensitivity at +-8 g [ug/LSB]
+#define ISM330_GYRO_UDPS   8750         // gyro sensitivity at +-250 dps [udps/LSB]
+#define ISM330_TEMP_LSB    256          // temperature sensitivity [LSB/degC]
+#define ISM330_TEMP_ZERO   25           // temperature at 0 LSB [degC]
 
 // fixed per sensor
 typedef struct

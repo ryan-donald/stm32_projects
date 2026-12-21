@@ -43,8 +43,8 @@ void ism330_init(ism330_t *imu)
     // set block data update so each read if always from the same cycle
     spi_write_reg(imu->config->spi, CTRL3_C, 0x44);
 
-    // configure accelerometer rate
-    spi_write_reg(imu->config->spi, CTRL1_XL, 0x60);
+    // accelerometer: 416 Hz ODR, +-8 g full scale
+    spi_write_reg(imu->config->spi, CTRL1_XL, 0x6C);
 
     // configure gyroscope rate
     spi_write_reg(imu->config->spi, CTRL2_G, 0x60);
