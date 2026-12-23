@@ -1,3 +1,5 @@
+#include <stdarg.h>
+#include <stdio.h>
 #include "uart.h"
 
 void uart_init(uart_t *uart, uint32_t baud)
@@ -56,56 +58,26 @@ void uart_write(uart_t *uart, const uint8_t *data, uint32_t len)
     }
 }
 
-// queues a single char for transmit
-void uart_putc(uart_t *uart, char c)
+// formats a string into a stack buffer and queues it for transmit
+void uart_printf(uart_t *uart, const char *fmt, ...)
 {
-    uart_write(uart, (const uint8_t *)&c, 1);
-}
+    char buf[UART_PRINTF_BUF_SIZE];
+    va_list args;
 
-// queues a string for transmit
-void uart_puts(uart_t *uart, const char *s)
-{
-    uint32_t len = 0;
+    va_start(args, fmt);
+    int len = vsnprintf(buf, sizeof(buf), fmt, args);
+    va_end(args);
 
-    // count characters up to the null terminator
-    while (s[len] != '\0')
+    if (len <= 0)
     {
-        len++;
+        return;
     }
-    uart_write(uart, (const uint8_t *)s, len);
-}
-
-// queues a signed integer as decimal text
-void uart_put_int(uart_t *uart, int32_t data)
-{
-    char text[11];          // sign plus at most 10 digits for a 32-bit value
-    uint32_t pos = sizeof(text);
-    uint32_t magnitude;
-
-    // extract magnitude
-    if (data < 0)
+    if ((uint32_t)len >= sizeof(buf))
     {
-        magnitude = -(uint32_t)data;
-    }
-    else
-    {
-        magnitude = data;
+        len = (int)(sizeof(buf) - 1);
     }
 
-    // fill digits from the end, lowest first, do-while so 0 still prints one digit
-    do
-    {
-        text[--pos] = '0' + (magnitude % 10);
-        magnitude /= 10;
-    } while (magnitude != 0);
-
-    // add sign in front of the digits
-    if (data < 0)
-    {
-        text[--pos] = '-';
-    }
-
-    uart_write(uart, (const uint8_t *)&text[pos], sizeof(text) - pos);
+    uart_write(uart, (const uint8_t *)buf, (uint32_t)len);
 }
 
 // stores incoming data in the rx ring buffer and sends from the tx ring buffer

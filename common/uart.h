@@ -5,8 +5,9 @@
 #include <stdint.h>
 #include "bsp.h"
 
-#define RX_BUF_SIZE 256                 // UART receive buffer, must be a power of 2
-#define TX_BUF_SIZE 512                 // UART transmit buffer, must be a power of 2
+#define RX_BUF_SIZE          256        // UART receive buffer, must be a power of 2
+#define TX_BUF_SIZE          512        // UART transmit buffer, must be a power of 2
+#define UART_PRINTF_BUF_SIZE 256        // max formatted line length for uart_printf [bytes]
 
 // fixed per port
 typedef struct
@@ -32,9 +33,7 @@ typedef struct
 void uart_init(uart_t *uart, uint32_t baud);
 void uart_irq(uart_t *uart);
 void uart_write(uart_t *uart, const uint8_t *data, uint32_t len);
-void uart_putc(uart_t *uart, char c);
-void uart_puts(uart_t *uart, const char *s);
-void uart_put_int(uart_t *uart, int32_t v);
+void uart_printf(uart_t *uart, const char *fmt, ...) __attribute__((format(printf, 2, 3)));
 char uart_getc(uart_t *uart);
 bool uart_rx_ready(uart_t *uart);
 

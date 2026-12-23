@@ -18,7 +18,7 @@ uart_t uart1 = {
     .config = &uart1_config,
     .rx_head = 0,                      // next slot the interrupt writes
     .rx_tail = 0,                      // next slot uart_getc reads
-    .tx_head = 0,                      // next slot uart_putc writes
+    .tx_head = 0,                      // next slot uart_write writes
     .tx_tail = 0,                      // next slot the interrupt sends
 };
 
@@ -34,7 +34,7 @@ uart_t uart3 = {
     .config = &uart3_config,
     .rx_head = 0,                      // next slot the interrupt writes
     .rx_tail = 0,                      // next slot uart_getc reads
-    .tx_head = 0,                      // next slot uart_putc writes
+    .tx_head = 0,                      // next slot uart_write writes
     .tx_tail = 0,                      // next slot the interrupt sends
 };
 

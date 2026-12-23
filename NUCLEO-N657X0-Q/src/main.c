@@ -47,25 +47,21 @@ int main(void)
     delay_ms(10);
 
     // print the sensor ID as hex to check the SPI wiring
-    const char hex[] = "0123456789ABCDEF";
     uint8_t id = spi_read_reg(&spi5, WHO_AM_I);
-    uart_puts(&uart1, "WHO_AM_I = 0x");
-    uart_putc(&uart1, hex[id >> 4]);
-    uart_putc(&uart1, hex[id & 0x0F]);
-    uart_puts(&uart1, "\r\n");
+    uart_printf(&uart1, "WHO_AM_I = 0x%02X\r\n", id);
 
     imu_init();
 
     // boot the VL53L9, arm the CSI receiver and start ranging
     int ret = tof_init();
-    uart_puts(&uart1, "tof_init = ");
-    uart_put_int(&uart1, ret);
     if (ret != 0)
     {
-        uart_puts(&uart1, " at ");
-        uart_puts(&uart1, tof_failed_step);
+        uart_printf(&uart1, "tof_init = %d at %s\r\n", ret, tof_failed_step);
     }
-    uart_puts(&uart1, "\r\n");
+    else
+    {
+        uart_printf(&uart1, "tof_init = %d\r\n", ret);
+    }
 
     uint32_t last_frames = ticks_ms;
     uint32_t frames = 0;
@@ -84,23 +80,16 @@ int main(void)
         if ((ticks_ms - last_print) >= PRINT_MS)
         {
             uint32_t samples = ism330_read_irq(&imu, &temp, gyro, accel);
-            uart_puts(&uart1, "n=");
-            uart_put_int(&uart1, samples);
-            uart_puts(&uart1, "  ax=");
-            uart_put_int(&uart1, (int32_t)accel[0] * ISM330_ACCEL_UG / 1000);
-            uart_puts(&uart1, "  ay=");
-            uart_put_int(&uart1, (int32_t)accel[1] * ISM330_ACCEL_UG / 1000);
-            uart_puts(&uart1, "  az=");
-            uart_put_int(&uart1, (int32_t)accel[2] * ISM330_ACCEL_UG / 1000);
-            uart_puts(&uart1, " mg  gx=");
-            uart_put_int(&uart1, (int32_t)gyro[0] * ISM330_GYRO_UDPS / 1000);
-            uart_puts(&uart1, "  gy=");
-            uart_put_int(&uart1, (int32_t)gyro[1] * ISM330_GYRO_UDPS / 1000);
-            uart_puts(&uart1, "  gz=");
-            uart_put_int(&uart1, (int32_t)gyro[2] * ISM330_GYRO_UDPS / 1000);
-            uart_puts(&uart1, " mdps  t=");
-            uart_put_int(&uart1, ISM330_TEMP_ZERO * 1000 + (int32_t)temp * 1000 / ISM330_TEMP_LSB);
-            uart_puts(&uart1, " mdegC\r\n");
+            uart_printf(&uart1,
+                        "n=%lu  ax=%ld  ay=%ld  az=%ld mg  gx=%ld  gy=%ld  gz=%ld mdps  t=%ld mdegC\r\n",
+                        samples,
+                        (int32_t)accel[0] * ISM330_ACCEL_UG / 1000,
+                        (int32_t)accel[1] * ISM330_ACCEL_UG / 1000,
+                        (int32_t)accel[2] * ISM330_ACCEL_UG / 1000,
+                        (int32_t)gyro[0] * ISM330_GYRO_UDPS / 1000,
+                        (int32_t)gyro[1] * ISM330_GYRO_UDPS / 1000,
+                        (int32_t)gyro[2] * ISM330_GYRO_UDPS / 1000,
+                        ISM330_TEMP_ZERO * 1000 + (int32_t)temp * 1000 / ISM330_TEMP_LSB);
             last_print += PRINT_MS;
         }
 
@@ -114,13 +103,9 @@ int main(void)
         if ((ticks_ms - last_frames) >= 1000)
         {
             uint32_t count = csi.frame_count;
-            uart_puts(&uart1, "frames/s=");
-            uart_put_int(&uart1, count - frames);
-            uart_puts(&uart1, "  errors=");
-            uart_put_int(&uart1, csi.errors);
-            uart_puts(&uart1, "  bytes=");
-            uart_put_int(&uart1, vl53l9_frame_lines(tof_ranging.binning, tof_ranging.dss) * VL53L9_CSI_LINE_SIZE);
-            uart_puts(&uart1, "\r\n");
+            uart_printf(&uart1, "frames/s=%lu  errors=%lu  bytes=%lu\r\n",
+                        count - frames, csi.errors,
+                        vl53l9_frame_lines(tof_ranging.binning, tof_ranging.dss) * VL53L9_CSI_LINE_SIZE);
             frames = count;
             last_frames += 1000;
         }

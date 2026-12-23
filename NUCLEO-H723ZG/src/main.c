@@ -26,26 +26,6 @@ void delay_ms(uint32_t delay)
     while((ticks_ms - start) < delay) { };
 }
 
-static void uart_put_hex(uart_t *uart, uint32_t v, uint8_t digits)
-{
-    const char hex[] = "0123456789ABCDEF";
-    while (digits-- > 0)
-    {
-        uart_putc(uart, hex[(v >> (digits * 4)) & 0x0F]);
-    }
-}
-
-static void uart_put_x100(uart_t *uart, uint32_t v)
-{
-    uart_put_int(uart, (int32_t)(v / 100U));
-    uart_putc(uart, '.');
-    if ((v % 100U) < 10U)
-    {
-        uart_putc(uart, '0');
-    }
-    uart_put_int(uart, (int32_t)(v % 100U));
-}
-
 int main(void)
 {
 
@@ -64,9 +44,7 @@ int main(void)
 
     // print the sensor ID as hex to check the SPI wiring
     uint8_t id = spi_read_reg(&spi1, WHO_AM_I);
-    uart_puts(&uart3, "WHO_AM_I = 0x");
-    uart_put_hex(&uart3, id, 2);
-    uart_puts(&uart3, "\r\n");
+    uart_printf(&uart3, "WHO_AM_I = 0x%02X\r\n", id);
 
     imu_init();
     gnss_init();
@@ -102,15 +80,13 @@ int main(void)
         //     if (c == '\r')
         //     {
         //         line[line_len] = '\0';
-        //         uart_puts(&uart3, "\r\n");
-        //         uart_puts(&uart3, line);
-        //         uart_puts(&uart3, "\r\n");
+        //         uart_printf(&uart3, "\r\n%s\r\n", line);
         //         line_len = 0;
         //     }
         //     // if not a newline, echo character and add to line
         //     else if (c != '\n')
         //     {
-        //         uart_putc(&uart3, c);
+        //         uart_write(&uart3, (const uint8_t *)&c, 1);
         //         if (line_len < LINE_MAX)
         //         {
         //             line[line_len++] = c;
@@ -127,25 +103,16 @@ int main(void)
             uint32_t samples = ism330_read_irq(&imu, &temp, gyro, accel);
             if (samples > 0)
             {
-                uart_puts(&uart3, "imu ms=");
-                uart_put_int(&uart3, (int32_t)now);
-                uart_puts(&uart3, "  n=");
-                uart_put_int(&uart3, (int32_t)samples);
-                uart_puts(&uart3, "  ax=");
-                uart_put_int(&uart3, (int32_t)accel[0] * ISM330_ACCEL_UG / 1000);
-                uart_puts(&uart3, "  ay=");
-                uart_put_int(&uart3, (int32_t)accel[1] * ISM330_ACCEL_UG / 1000);
-                uart_puts(&uart3, "  az=");
-                uart_put_int(&uart3, (int32_t)accel[2] * ISM330_ACCEL_UG / 1000);
-                uart_puts(&uart3, " mg  gx=");
-                uart_put_int(&uart3, (int32_t)gyro[0] * ISM330_GYRO_UDPS / 1000);
-                uart_puts(&uart3, "  gy=");
-                uart_put_int(&uart3, (int32_t)gyro[1] * ISM330_GYRO_UDPS / 1000);
-                uart_puts(&uart3, "  gz=");
-                uart_put_int(&uart3, (int32_t)gyro[2] * ISM330_GYRO_UDPS / 1000);
-                uart_puts(&uart3, " mdps  t=");
-                uart_put_int(&uart3, ISM330_TEMP_ZERO * 1000 + (int32_t)temp * 1000 / ISM330_TEMP_LSB);
-                uart_puts(&uart3, " mdegC\r\n");
+                uart_printf(&uart3,
+                            "imu ms=%lu  n=%lu  ax=%ld  ay=%ld  az=%ld mg  gx=%ld  gy=%ld  gz=%ld mdps  t=%ld mdegC\r\n",
+                            now, samples,
+                            (int32_t)accel[0] * ISM330_ACCEL_UG / 1000,
+                            (int32_t)accel[1] * ISM330_ACCEL_UG / 1000,
+                            (int32_t)accel[2] * ISM330_ACCEL_UG / 1000,
+                            (int32_t)gyro[0] * ISM330_GYRO_UDPS / 1000,
+                            (int32_t)gyro[1] * ISM330_GYRO_UDPS / 1000,
+                            (int32_t)gyro[2] * ISM330_GYRO_UDPS / 1000,
+                            ISM330_TEMP_ZERO * 1000 + (int32_t)temp * 1000 / ISM330_TEMP_LSB);
             }
 
             fdcan_frame_t can_frame;
@@ -153,24 +120,12 @@ int main(void)
             if (can_frames > 0 && can_frame.dlc == 8)
             {
                 uint16_t speed_x100 = ((uint16_t)can_frame.data[4] << 8) | can_frame.data[5];
-                uart_puts(&uart3, "can ms=");
-                uart_put_int(&uart3, (int32_t)now);
-                uart_puts(&uart3, "  n=");
-                uart_put_int(&uart3, (int32_t)can_frames);
-                uart_puts(&uart3, "  id=0x");
-                uart_put_hex(&uart3, can_frame.id, 3);
-                uart_puts(&uart3, "  raw=");
-                for (uint8_t i = 0; i < 8; i++)
-                {
-                    if (i > 0)
-                    {
-                        uart_putc(&uart3, ' ');
-                    }
-                    uart_put_hex(&uart3, can_frame.data[i], 2);
-                }
-                uart_puts(&uart3, "  speed=");
-                uart_put_x100(&uart3, speed_x100);
-                uart_puts(&uart3, " km/h\r\n");
+                uart_printf(&uart3,
+                            "can ms=%lu  n=%lu  id=0x%03X  raw=%02X %02X %02X %02X %02X %02X %02X %02X  speed=%u.%02u km/h\r\n",
+                            now, can_frames, can_frame.id,
+                            can_frame.data[0], can_frame.data[1], can_frame.data[2], can_frame.data[3],
+                            can_frame.data[4], can_frame.data[5], can_frame.data[6], can_frame.data[7],
+                            speed_x100 / 100U, speed_x100 % 100U);
             }
             last_print += PRINT_MS;
         }
@@ -178,32 +133,15 @@ int main(void)
         // print over UART each GNSS fix
         if (nmea_poll(&gnss))
         {
-            uart_puts(&uart3, "gnss ms=");
-            uart_put_int(&uart3, (int32_t)ticks_ms);
-            uart_puts(&uart3, "  n=");
-            uart_put_int(&uart3, (int32_t)gnss.fix_count);
-            uart_puts(&uart3, "  t=");
-            uart_put_int(&uart3, (int32_t)gnss.fix.time_ms);
-            uart_puts(&uart3, " ms  q=");
-            uart_put_int(&uart3, gnss.fix.quality);
-            uart_puts(&uart3, "  sats=");
-            uart_put_int(&uart3, gnss.fix.satellites);
-            uart_puts(&uart3, "  hdop=");
-            uart_put_int(&uart3, (int32_t)gnss.fix.hdop);      // x100
-            uart_puts(&uart3, "  spd=");
-            uart_put_x100(&uart3, gnss.fix.speed_x100);
-            uart_puts(&uart3, " km/h");
-            uart_puts(&uart3, "  cog=");
-            uart_put_x100(&uart3, gnss.fix.cog_x100);
-            uart_puts(&uart3, "  lat=");
-            uart_put_int(&uart3, gnss.fix.lat);
-            uart_puts(&uart3, "  lon=");
-            uart_put_int(&uart3, gnss.fix.lon);
-            uart_puts(&uart3, "  alt=");
-            uart_put_int(&uart3, gnss.fix.alt_mm);
-            uart_puts(&uart3, " mm  bad=");
-            uart_put_int(&uart3, (int32_t)gnss.bad_count);
-            uart_puts(&uart3, "\r\n");
+            uart_printf(&uart3,
+                        "gnss ms=%lu  n=%lu  t=%lu ms  q=%u  sats=%u  hdop=%lu"
+                        "  spd=%lu.%02lu km/h  cog=%lu.%02lu"
+                        "  lat=%ld  lon=%ld  alt=%ld mm  bad=%lu\r\n",
+                        ticks_ms, gnss.fix_count, gnss.fix.time_ms,
+                        gnss.fix.quality, gnss.fix.satellites, gnss.fix.hdop,
+                        gnss.fix.speed_x100 / 100U, gnss.fix.speed_x100 % 100U,
+                        gnss.fix.cog_x100 / 100U, gnss.fix.cog_x100 % 100U,
+                        gnss.fix.lat, gnss.fix.lon, gnss.fix.alt_mm, gnss.bad_count);
         }
 
         // toggle LED every 1000 ms without blocking
