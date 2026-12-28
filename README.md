@@ -25,3 +25,7 @@ I have ordered a custom shield pcb that connects to the header pins on the NUCLE
 <div align="center">
   <img src="https://raw.githubusercontent.com/ryan-donald/stm32_projects/main/img/stm_tof_imu_setup.jpeg" width="100%" alt="breadboard setup">
 </div>
+
+<div align="center">
+  <img src="https://raw.githubusercontent.com/ryan-donald/stm32_projects/main/img/nucleo_shield.jpeg" width="100%" alt="nucleo shield pcb">
+</div>
